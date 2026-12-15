@@ -1,0 +1,132 @@
+{
+  "name": "tessary",
+  "version": "0.1.0-alpha.1",
+  "description": "Send agent traces to Tessary over OpenTelemetry and fetch the prompts you manage there",
+  "license": "Apache-2.0",
+  "author": "Tessary Software Private Limited",
+  "homepage": "https://tessary.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tessaryai/tessary-typescript.git"
+  },
+  "bugs": "https://github.com/tessaryai/tessary-typescript/issues",
+  "keywords": [
+    "opentelemetry",
+    "tracing",
+    "llm",
+    "agents",
+    "observability",
+    "genai"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./ai-sdk": {
+      "import": {
+        "types": "./dist/ai-sdk.d.mts",
+        "default": "./dist/ai-sdk.mjs"
+      },
+      "require": {
+        "types": "./dist/ai-sdk.d.cts",
+        "default": "./dist/ai-sdk.cjs"
+      }
+    },
+    "./openai-agents": {
+      "import": {
+        "types": "./dist/openai-agents.d.mts",
+        "default": "./dist/openai-agents.mjs"
+      },
+      "require": {
+        "types": "./dist/openai-agents.d.cts",
+        "default": "./dist/openai-agents.cjs"
+      }
+    },
+    "./langchain": {
+      "import": {
+        "types": "./dist/langchain.d.mts",
+        "default": "./dist/langchain.mjs"
+      },
+      "require": {
+        "types": "./dist/langchain.d.cts",
+        "default": "./dist/langchain.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "scripts": {
+    "build": "tsdown",
+    "prepack": "pnpm build",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run --coverage",
+    "check:package": "publint && attw --pack . --profile node16",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:package"
+  },
+  "dependencies": {
+    "@opentelemetry/context-async-hooks": "^3.1.1",
+    "@opentelemetry/core": "^3.1.1",
+    "@opentelemetry/otlp-transformer": "^0.301.2",
+    "@opentelemetry/resources": "^3.1.1",
+    "@opentelemetry/sdk-trace": "^3.1.1"
+  },
+  "peerDependencies": {
+    "@opentelemetry/api": ">=1.10.0 <1.11.0",
+    "@ai-sdk/otel": "^1.0.0",
+    "@openai/agents": ">=0.22.0 <1",
+    "@langchain/core": "^1.0.0",
+    "ai": "^7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@ai-sdk/otel": {
+      "optional": true
+    },
+    "@openai/agents": {
+      "optional": true
+    },
+    "@langchain/core": {
+      "optional": true
+    },
+    "ai": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@ai-sdk/otel": "1.0.179",
+    "@arethetypeswrong/cli": "0.18.5",
+    "@biomejs/biome": "2.6.8",
+    "@langchain/core": "1.5.0",
+    "@openai/agents": "0.22.0",
+    "@opentelemetry/api": "1.10.0",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.1",
+    "ai": "7.0.179",
+    "publint": "0.3.25",
+    "tsdown": "0.23.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  },
+  "packageManager": "pnpm@11.5.0"
+}

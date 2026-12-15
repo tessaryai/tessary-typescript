@@ -1,0 +1,95 @@
+# Publishes `tessary` to npm when a v<version> tag is pushed, through npm trusted publishing (GitHub OIDC): no npm
+# token is stored anywhere, and npm attaches a provenance statement automatically from this public repository.
+#
+# Gates: the tag must match package.json and point at a commit on main; the full matrix must pass; the publish job runs
+# in the `npm` environment (give it required reviewers and restrict it to v* tags in the repository settings).
+#
+# On npmjs.com, the package's trusted publisher is: this repository, workflow file release.yml, environment `npm`.
+# The very first version has to be published by hand, because a trusted publisher can only be added to a package that
+# exists; see CONTRIBUTING.md.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: the tag matches package.json and is on main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: the tag names package.json's version
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          [ "v${version}" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} does not match version ${version}" >&2; exit 1; }
+      - name: the tagged commit is on main
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "${GITHUB_REF_NAME} points at ${GITHUB_SHA}, which is not on main" >&2; exit 1; }
+
+  verify:
+    name: verify (Node ${{ matrix.node }})
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["22", "24", "26"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
+      # The Node 22 build is the one published, so npm receives exactly the files the checks passed on.
+      - if: matrix.node == '22'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: publish to npm
+    needs: [check, verify]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      # Trusted publishing and automatic provenance need npm 11.5.1 or later; Node 24 ships one. Nothing is installed
+      # into this job, which holds the OIDC token.
+      - name: npm is new enough for trusted publishing
+        run: |
+          set -euo pipefail
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)" \
+            || { echo "npm $(npm --version) is older than 11.5.1" >&2; exit 1; }
+      - name: publish (prereleases under the `next` tag)
+        run: |
+          set -euo pipefail
+          case "${GITHUB_REF_NAME}" in
+            *-*) npm publish --access public --tag next --ignore-scripts ;;
+            *) npm publish --access public --ignore-scripts ;;
+          esac
